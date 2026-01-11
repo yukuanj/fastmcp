@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 import re
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, ClassVar, overload
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, overload
 from urllib.parse import parse_qs, unquote
 
 import mcp.types
@@ -111,6 +111,13 @@ class ResourceTemplate(FastMCPComponent):
     annotations: Annotations | None = Field(
         default=None, description="Optional annotations about the resource's behavior"
     )
+    required_scopes: Annotated[
+        list[str] | None,
+        Field(
+            default=None,
+            description="OAuth scopes required to access this resource template. If None, no scope check is performed.",
+        ),
+    ] = None
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}(uri_template={self.uri_template!r}, name={self.name!r}, description={self.description!r}, tags={self.tags})"
@@ -128,6 +135,7 @@ class ResourceTemplate(FastMCPComponent):
         annotations: Annotations | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> FunctionResourceTemplate:
         return FunctionResourceTemplate.from_function(
             fn=fn,
@@ -141,6 +149,7 @@ class ResourceTemplate(FastMCPComponent):
             annotations=annotations,
             meta=meta,
             task=task,
+            required_scopes=required_scopes,
         )
 
     @field_validator("mime_type", mode="before")
@@ -449,6 +458,7 @@ class FunctionResourceTemplate(ResourceTemplate):
         annotations: Annotations | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> FunctionResourceTemplate:
         """Create a template from a function."""
 
@@ -556,4 +566,5 @@ class FunctionResourceTemplate(ResourceTemplate):
             annotations=annotations,
             meta=meta,
             task_config=task_config,
+            required_scopes=required_scopes,
         )

@@ -37,3 +37,7 @@ class NotFoundError(Exception):
 
 class DisabledError(Exception):
     """Object is disabled."""
+
+
+class ScopeError(FastMCPError):
+    """Insufficient OAuth scopes to access the requested resource."""

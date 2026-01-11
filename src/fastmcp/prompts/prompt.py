@@ -5,7 +5,7 @@ from __future__ import annotations as _annotations
 import inspect
 import json
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, overload
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, overload
 
 import pydantic
 import pydantic_core
@@ -196,6 +196,13 @@ class Prompt(FastMCPComponent):
     arguments: list[PromptArgument] | None = Field(
         default=None, description="Arguments that can be passed to the prompt"
     )
+    required_scopes: Annotated[
+        list[str] | None,
+        Field(
+            default=None,
+            description="OAuth scopes required to access this prompt. If None, no scope check is performed.",
+        ),
+    ] = None
 
     def to_mcp_prompt(
         self,
@@ -234,6 +241,7 @@ class Prompt(FastMCPComponent):
         tags: set[str] | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> FunctionPrompt:
         """Create a Prompt from a function.
 
@@ -251,6 +259,7 @@ class Prompt(FastMCPComponent):
             tags=tags,
             meta=meta,
             task=task,
+            required_scopes=required_scopes,
         )
 
     async def render(
@@ -402,6 +411,7 @@ class FunctionPrompt(Prompt):
         tags: set[str] | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> FunctionPrompt:
         """Create a Prompt from a function.
 
@@ -497,6 +507,7 @@ class FunctionPrompt(Prompt):
             fn=wrapped_fn,
             meta=meta,
             task_config=task_config,
+            required_scopes=required_scopes,
         )
 
     def _convert_string_arguments(self, kwargs: dict[str, Any]) -> dict[str, Any]:

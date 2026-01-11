@@ -224,6 +224,13 @@ class Resource(FastMCPComponent):
         Annotations | None,
         Field(description="Optional annotations about the resource's behavior"),
     ] = None
+    required_scopes: Annotated[
+        list[str] | None,
+        Field(
+            default=None,
+            description="OAuth scopes required to access this resource. If None, no scope check is performed.",
+        ),
+    ] = None
 
     @staticmethod
     def from_function(
@@ -238,6 +245,7 @@ class Resource(FastMCPComponent):
         annotations: Annotations | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> FunctionResource:
         return FunctionResource.from_function(
             fn=fn,
@@ -251,6 +259,7 @@ class Resource(FastMCPComponent):
             annotations=annotations,
             meta=meta,
             task=task,
+            required_scopes=required_scopes,
         )
 
     @field_validator("mime_type", mode="before")
@@ -426,6 +435,7 @@ class FunctionResource(Resource):
         annotations: Annotations | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> FunctionResource:
         """Create a FunctionResource from a function."""
         if isinstance(uri, str):
@@ -457,6 +467,7 @@ class FunctionResource(Resource):
             annotations=annotations,
             meta=meta,
             task_config=task_config,
+            required_scopes=required_scopes,
         )
 
     async def read(

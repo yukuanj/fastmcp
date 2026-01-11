@@ -824,7 +824,20 @@ class FastMCP(Generic[LifespanResultT]):
             for tool in result:
                 if self._is_component_enabled(tool) and tool.key not in all_tools:
                     all_tools[tool.key] = tool
-        return list(all_tools.values())
+        # Filter by scope access
+        from fastmcp.server.auth.access_control import check_scopes, get_token_scopes
+
+        # If no auth is configured, don't filter (backward compatible)
+        if self.auth is None:
+            return list(all_tools.values())
+
+        token_scopes = get_token_scopes()
+        filtered_tools = [
+            tool
+            for tool in all_tools.values()
+            if check_scopes(tool.required_scopes, token_scopes)
+        ]
+        return filtered_tools
 
     async def get_tool(self, name: str) -> Tool:
         """Get an enabled tool by name.
@@ -896,7 +909,20 @@ class FastMCP(Generic[LifespanResultT]):
                     and resource.key not in all_resources
                 ):
                     all_resources[resource.key] = resource
-        return list(all_resources.values())
+        # Filter by scope access
+        from fastmcp.server.auth.access_control import check_scopes, get_token_scopes
+
+        # If no auth is configured, don't filter (backward compatible)
+        if self.auth is None:
+            return list(all_resources.values())
+
+        token_scopes = get_token_scopes()
+        filtered_resources = [
+            resource
+            for resource in all_resources.values()
+            if check_scopes(resource.required_scopes, token_scopes)
+        ]
+        return filtered_resources
 
     async def get_resource(self, uri: str) -> Resource:
         """Get an enabled resource by URI.
@@ -972,7 +998,20 @@ class FastMCP(Generic[LifespanResultT]):
                     and template.key not in all_templates
                 ):
                     all_templates[template.key] = template
-        return list(all_templates.values())
+        # Filter by scope access
+        from fastmcp.server.auth.access_control import check_scopes, get_token_scopes
+
+        # If no auth is configured, don't filter (backward compatible)
+        if self.auth is None:
+            return list(all_templates.values())
+
+        token_scopes = get_token_scopes()
+        filtered_templates = [
+            template
+            for template in all_templates.values()
+            if check_scopes(template.required_scopes, token_scopes)
+        ]
+        return filtered_templates
 
     async def get_resource_template(self, uri: str) -> ResourceTemplate:
         """Get an enabled resource template that matches the given URI.
@@ -1043,7 +1082,20 @@ class FastMCP(Generic[LifespanResultT]):
             for prompt in result:
                 if self._is_component_enabled(prompt) and prompt.key not in all_prompts:
                     all_prompts[prompt.key] = prompt
-        return list(all_prompts.values())
+        # Filter by scope access
+        from fastmcp.server.auth.access_control import check_scopes, get_token_scopes
+
+        # If no auth is configured, don't filter (backward compatible)
+        if self.auth is None:
+            return list(all_prompts.values())
+
+        token_scopes = get_token_scopes()
+        filtered_prompts = [
+            prompt
+            for prompt in all_prompts.values()
+            if check_scopes(prompt.required_scopes, token_scopes)
+        ]
+        return filtered_prompts
 
     async def get_prompt(self, name: str) -> Prompt:
         """Get an enabled prompt by name.
@@ -1179,6 +1231,10 @@ class FastMCP(Generic[LifespanResultT]):
 
             # Core logic: find and execute tool (providers queried in parallel)
             tool = await self.get_tool(name)
+            # Check access control
+            from fastmcp.server.auth.access_control import check_component_access
+
+            check_component_access(tool.name, tool.required_scopes)
             # Set fn_key for background task routing
             if task_meta is not None and task_meta.fn_key is None:
                 task_meta = replace(task_meta, fn_key=tool.key)
@@ -1272,6 +1328,10 @@ class FastMCP(Generic[LifespanResultT]):
             # Try concrete resources first
             try:
                 resource = await self.get_resource(uri)
+                # Check access control
+                from fastmcp.server.auth.access_control import check_component_access
+
+                check_component_access(str(resource.uri), resource.required_scopes)
                 # Set fn_key for background task routing
                 if task_meta is not None and task_meta.fn_key is None:
                     task_meta = replace(task_meta, fn_key=resource.key)
@@ -1290,6 +1350,10 @@ class FastMCP(Generic[LifespanResultT]):
             # Try templates
             try:
                 template = await self.get_resource_template(uri)
+                # Check access control
+                from fastmcp.server.auth.access_control import check_component_access
+
+                check_component_access(template.uri_template, template.required_scopes)
             except NotFoundError:
                 raise NotFoundError(f"Unknown resource: {uri!r}") from None
             params = template.matches(uri)
@@ -1381,6 +1445,10 @@ class FastMCP(Generic[LifespanResultT]):
 
             # Core logic: find and render prompt (providers queried in parallel)
             prompt = await self.get_prompt(name)
+            # Check access control
+            from fastmcp.server.auth.access_control import check_component_access
+
+            check_component_access(prompt.name, prompt.required_scopes)
             # Set fn_key for background task routing
             if task_meta is not None and task_meta.fn_key is None:
                 task_meta = replace(task_meta, fn_key=prompt.key)
@@ -1710,6 +1778,7 @@ class FastMCP(Generic[LifespanResultT]):
         exclude_args: list[str] | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> FunctionTool: ...
 
     @overload
@@ -1727,6 +1796,7 @@ class FastMCP(Generic[LifespanResultT]):
         exclude_args: list[str] | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> Callable[[AnyFunction], FunctionTool]: ...
 
     def tool(
@@ -1743,6 +1813,7 @@ class FastMCP(Generic[LifespanResultT]):
         exclude_args: list[str] | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> (
         Callable[[AnyFunction], FunctionTool]
         | FunctionTool
@@ -1810,6 +1881,7 @@ class FastMCP(Generic[LifespanResultT]):
             meta=meta,
             task=task if task is not None else self._support_tasks_by_default,
             serializer=self._tool_serializer,
+            required_scopes=required_scopes,
         )
 
         return result
@@ -1849,6 +1921,7 @@ class FastMCP(Generic[LifespanResultT]):
         annotations: Annotations | dict[str, Any] | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> Callable[[AnyFunction], Resource | ResourceTemplate]:
         """Decorator to register a function as a resource.
 
@@ -1913,6 +1986,7 @@ class FastMCP(Generic[LifespanResultT]):
             annotations=annotations,
             meta=meta,
             task=task if task is not None else self._support_tasks_by_default,
+            required_scopes=required_scopes,
         )
 
         def decorator(fn: AnyFunction) -> Resource | ResourceTemplate:
@@ -1943,6 +2017,7 @@ class FastMCP(Generic[LifespanResultT]):
         tags: set[str] | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> FunctionPrompt: ...
 
     @overload
@@ -1957,6 +2032,7 @@ class FastMCP(Generic[LifespanResultT]):
         tags: set[str] | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> Callable[[AnyFunction], FunctionPrompt]: ...
 
     def prompt(
@@ -1970,6 +2046,7 @@ class FastMCP(Generic[LifespanResultT]):
         tags: set[str] | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> (
         Callable[[AnyFunction], FunctionPrompt]
         | FunctionPrompt
@@ -2053,6 +2130,7 @@ class FastMCP(Generic[LifespanResultT]):
             tags=tags,
             meta=meta,
             task=task if task is not None else self._support_tasks_by_default,
+            required_scopes=required_scopes,
         )
 
     async def run_stdio_async(

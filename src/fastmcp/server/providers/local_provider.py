@@ -380,6 +380,7 @@ class LocalProvider(Provider):
         enabled: bool = True,
         task: bool | TaskConfig | None = None,
         serializer: ToolResultSerializerType | None = None,  # Deprecated
+        required_scopes: list[str] | None = None,
     ) -> Callable[[AnyFunction], FunctionTool]: ...
 
     def tool(
@@ -398,6 +399,7 @@ class LocalProvider(Provider):
         enabled: bool = True,
         task: bool | TaskConfig | None = None,
         serializer: ToolResultSerializerType | None = None,  # Deprecated
+        required_scopes: list[str] | None = None,
     ) -> (
         Callable[[AnyFunction], FunctionTool]
         | FunctionTool
@@ -490,6 +492,7 @@ class LocalProvider(Provider):
                 meta=meta,
                 serializer=serializer,
                 task=supports_task,
+                required_scopes=required_scopes,
             )
             self.add_tool(tool_obj)
             # If disabled, add to blocklist
@@ -528,6 +531,7 @@ class LocalProvider(Provider):
             enabled=enabled,
             task=task,
             serializer=serializer,
+            required_scopes=required_scopes,
         )
 
     def resource(
@@ -544,6 +548,7 @@ class LocalProvider(Provider):
         annotations: Annotations | dict[str, Any] | None = None,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> Callable[[AnyFunction], Resource | ResourceTemplate]:
         """Decorator to register a function as a resource.
 
@@ -626,6 +631,7 @@ class LocalProvider(Provider):
                     annotations=annotations,
                     meta=meta,
                     task=supports_task,
+                    required_scopes=required_scopes,
                 )
                 self.add_template(template)
                 # If disabled, add to blocklist
@@ -645,6 +651,7 @@ class LocalProvider(Provider):
                     annotations=annotations,
                     meta=meta,
                     task=supports_task,
+                    required_scopes=required_scopes,
                 )
                 self.add_resource(resource_obj)
                 # If disabled, add to blocklist
@@ -687,6 +694,7 @@ class LocalProvider(Provider):
         enabled: bool = True,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> Callable[[AnyFunction], FunctionPrompt]: ...
 
     def prompt(
@@ -701,6 +709,7 @@ class LocalProvider(Provider):
         enabled: bool = True,
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> (
         Callable[[AnyFunction], FunctionPrompt]
         | FunctionPrompt
@@ -774,6 +783,7 @@ class LocalProvider(Provider):
                 tags=tags,
                 meta=meta,
                 task=supports_task,
+                required_scopes=required_scopes,
             )
             self.add_prompt(prompt_obj)
             # If disabled, add to blocklist
@@ -808,4 +818,5 @@ class LocalProvider(Provider):
             enabled=enabled,
             meta=meta,
             task=task,
+            required_scopes=required_scopes,
         )

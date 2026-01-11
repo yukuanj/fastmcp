@@ -162,6 +162,13 @@ class Tool(FastMCPComponent):
             description="Deprecated. Return ToolResult from your tools for full control over serialization."
         ),
     ] = None
+    required_scopes: Annotated[
+        list[str] | None,
+        Field(
+            default=None,
+            description="OAuth scopes required to access this tool. If None, no scope check is performed.",
+        ),
+    ] = None
 
     @model_validator(mode="after")
     def _validate_tool_name(self) -> Tool:
@@ -211,6 +218,7 @@ class Tool(FastMCPComponent):
         serializer: ToolResultSerializerType | None = None,  # Deprecated
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> FunctionTool:
         """Create a Tool from a function."""
         return FunctionTool.from_function(
@@ -226,6 +234,7 @@ class Tool(FastMCPComponent):
             serializer=serializer,
             meta=meta,
             task=task,
+            required_scopes=required_scopes,
         )
 
     async def run(self, arguments: dict[str, Any]) -> ToolResult:
@@ -434,6 +443,7 @@ class FunctionTool(Tool):
         serializer: ToolResultSerializerType | None = None,  # Deprecated
         meta: dict[str, Any] | None = None,
         task: bool | TaskConfig | None = None,
+        required_scopes: list[str] | None = None,
     ) -> FunctionTool:
         """Create a Tool from a function."""
         if serializer is not None and fastmcp.settings.deprecation_warnings:
@@ -496,6 +506,7 @@ class FunctionTool(Tool):
             serializer=serializer,
             meta=meta,
             task_config=task_config,
+            required_scopes=required_scopes,
         )
 
     async def run(self, arguments: dict[str, Any]) -> ToolResult:
